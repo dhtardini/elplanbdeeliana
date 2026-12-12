@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El Plan B de Eliana · The Anomaly</title>
+<meta name="description" content="Misterio interactivo basado en la novela El Plan B de Eliana. Episodio 1: The Anomaly.">
+<meta name="theme-color" content="#050f14">
+<meta property="og:title" content="El Plan B de Eliana · The Anomaly">
+<meta property="og:description" content="La historia no termina cuando el libro se cierra. Empieza cuando entras.">
+<meta property="og:image" content="assets/img/portada-escena.webp">
+<link rel="icon" href="assets/img/portada.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div id="app">
+  <div id="bg"></div>
+  <div id="stage"><div id="world"><div id="worldImg"></div><div id="hotspots"></div></div></div>
+  <canvas id="dust"></canvas>
+  <div id="people" class="empty"></div>
+
+  <header id="hud">
+    <div class="hud-l"><span id="hud-loc"></span>
+      <div class="obj empty"><b data-i18n="ui.hud.objective">Objetivo</b><span id="hud-obj"></span></div></div>
+    <div class="hud-r">
+      <button id="btn-evidence" class="hbtn" type="button" aria-label="Pruebas"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16v12H4zM9 7V5h6v2"/></svg><span data-i18n="ui.hud.evidence">Pruebas</span><i class="count">0</i></button>
+      <button id="btn-hints" class="hbtn" type="button" aria-label="Pistas"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg><span data-i18n="ui.hud.hints">Pistas</span></button>
+      <button id="btn-pause" class="hbtn" type="button" aria-label="Pausa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg></button>
+    </div>
+  </header>
+  <div id="usebar"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="catch"></div>
+  <div id="caption" data-who="narrator">
+    <div id="cap-av" class="av none"></div>
+    <div class="cap-body"><div class="cap-head"><b id="cap-name"></b><span id="cap-role"></span></div><p id="cap-text"></p></div>
+    <span id="cap-next" aria-hidden="true">▾</span>
+  </div>
+  <div id="choices"></div>
+
+  <div id="vision"></div>
+  <div id="fx"></div>
+
+  <!-- Pantalla de título -->
+  <section id="screen-title" class="screen">
+    <div class="title-art"></div>
+    <div class="title-inner">
+      <p class="kicker" data-i18n="ui.title.kicker"></p>
+      <h1 data-i18n="ui.title.main"></h1>
+      <p class="sub" data-i18n="ui.title.sub"></p>
+      <p class="tag" data-i18n="ui.title.tag"></p>
+      <div id="title-langs" class="langs" role="group" aria-label="Language"></div>
+      <div class="menu">
+        <button id="btn-start" class="btn primary big" type="button" data-i18n="ui.btn.start"></button>
+        <button id="btn-continue" class="btn big" type="button" data-i18n="ui.btn.continue" hidden></button>
+        <button id="btn-howto" class="btn" type="button" data-i18n="ui.btn.howto"></button>
+        <button id="btn-title-settings" class="btn" type="button" data-i18n="ui.btn.settings"></button>
+      </div>
+      <p class="foot"><a href="../index.html" data-i18n="ui.foot.site"></a> · <a href="https://www.amazon.es/El-plan-Eliana-Ciencia-Ficci%C3%B3n/dp/B0HN77NQF7/" target="_blank" rel="noopener" data-i18n="ui.foot.book"></a> · <a href="https://www.instagram.com/elplanbdeeliana/" target="_blank" rel="noopener" data-i18n="ui.foot.ig"></a></p>
+    </div>
+  </section>
+
+  <!-- Introducción -->
+  <section id="screen-intro" class="screen">
+    <div class="lines"></div>
+    <button class="skip btn ghost" type="button" data-i18n="ui.btn.skip"></button>
+    <button class="enter btn primary big" type="button" data-i18n="ui.btn.enter"></button>
+  </section>
+
+  <!-- Cómo jugar -->
+  <section id="screen-howto" class="screen">
+    <div class="howto-inner">
+      <h2 data-i18n="ui.howto.title"></h2>
+      <div class="howto-grid">
+        <div><span class="n">1</span><h3 data-i18n="ui.howto.1.t"></h3><p data-i18n="ui.howto.1.d"></p></div>
+        <div><span class="n">2</span><h3 data-i18n="ui.howto.2.t"></h3><p data-i18n="ui.howto.2.d"></p></div>
+        <div><span class="n">3</span><h3 data-i18n="ui.howto.3.t"></h3><p data-i18n="ui.howto.3.d"></p></div>
+        <div><span class="n">4</span><h3 data-i18n="ui.howto.4.t"></h3><p data-i18n="ui.howto.4.d"></p></div>
+      </div>
+      <p class="keys" data-i18n="ui.howto.keys"></p>
+      <button id="howto-close" class="btn primary" type="button" data-i18n="ui.btn.back"></button>
+    </div>
+  </section>
+
+  <!-- Final -->
+  <section id="screen-end" class="screen"></section>
+
+  <!-- Paneles -->
+  <div id="panel-evidence" class="panel" role="dialog" aria-modal="true">
+    <div class="box"><button class="close" type="button" aria-label="Cerrar">×</button>
+      <h2 data-i18n="ui.hud.evidence"></h2><div class="evi"><div class="grid"></div><div class="detail"></div></div></div>
+  </div>
+  <div id="panel-pause" class="panel" role="dialog" aria-modal="true">
+    <div class="box"><button class="close" type="button" aria-label="Cerrar">×</button>
+      <h2 data-i18n="ui.pause.title"></h2>
+      <h3 data-i18n="ui.pause.audio"></h3>
+      <label class="slider"><span data-i18n="ui.pause.music"></span><input id="vol-music" type="range" min="0" max="1" step="0.05"></label>
+      <label class="slider"><span data-i18n="ui.pause.sfx"></span><input id="vol-sfx" type="range" min="0" max="1" step="0.05"></label>
+      <label class="slider"><span data-i18n="ui.pause.voice"></span><input id="vol-voice" type="range" min="0" max="1" step="0.05"></label>
+      <label class="check"><input id="chk-mute" type="checkbox"><span data-i18n="ui.pause.mute"></span></label>
+      <label class="check"><input id="chk-speak" type="checkbox"><span data-i18n="ui.pause.speak"></span></label>
+      <label class="slider"><span data-i18n="ui.pause.textspeed"></span>
+        <select id="sel-speed"><option value="slow" data-i18n="ui.speed.slow"></option><option value="normal" data-i18n="ui.speed.normal"></option><option value="fast" data-i18n="ui.speed.fast"></option><option value="instant" data-i18n="ui.speed.instant"></option></select></label>
+      <div class="row lang"><label class="slider"><span data-i18n="ui.pause.lang"></span><select id="sel-lang"></select></label></div>
+      <div class="row actions">
+        <button id="pause-resume" class="btn primary" type="button" data-i18n="ui.btn.resume"></button>
+        <button id="pause-restart" class="btn" type="button" data-i18n="ui.btn.restart"></button>
+        <button id="pause-menu" class="btn ghost" type="button" data-i18n="ui.btn.menu"></button>
+      </div>
+    </div>
+  </div>
+  <div id="panel-puzzle" class="panel puzzle" role="dialog" aria-modal="true">
+    <div class="box wide">
+      <h2 class="ptitle"></h2><p class="pdesc"></p>
+      <div class="body"></div>
+      <p class="pmsg" role="status"></p>
+      <div class="row actions">
+        <button class="hint btn" type="button" data-i18n="ui.btn.hint"></button>
+        <button class="reveal btn" type="button" data-i18n="ui.btn.reveal" hidden></button>
+        <button class="pclose btn ghost" type="button" data-i18n="ui.puz.close"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fade"></div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/puzzles.js"></script>
+<script src="js/lang/es.js"></script>
+<script src="js/lang/en.js"></script>
+<script src="js/episodes/ep1/es.js"></script>
+<script src="js/episodes/ep1/en.js"></script>
+<script src="js/episodes/ep1/episode.js"></script>
+<script>
+  Game.config.languages = ['es', 'en'];     // idiomas disponibles (se detecta el del navegador)
+  Game.config.links = {
+    book: 'https://www.amazon.es/El-plan-Eliana-Ciencia-Ficci%C3%B3n/dp/B0HN77NQF7/',
+    instagram: 'https://www.instagram.com/elplanbdeeliana/',
+    spotify: 'https://open.spotify.com/episode/6m3lRO2fRLRMpxyUTOe102',
+    web: 'https://dhtardini.github.io/elplanbdeeliana/'
+  };
+  Game.boot('ep1');
+</script>
+</body>
+</html>

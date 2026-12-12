@@ -16,6 +16,21 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<style>
+/* Botón y sección del videojuego */
+.btn-game{position:relative;border-color:rgba(95,214,207,.65)!important;color:#c9fff9!important;background:linear-gradient(135deg,rgba(40,140,140,.35),rgba(10,40,48,.6))!important;box-shadow:0 0 0 0 rgba(95,214,207,.5);animation:gamePulse 2.8s infinite}
+.btn-game:hover{background:linear-gradient(135deg,rgba(60,180,175,.55),rgba(10,50,58,.7))!important;color:#fff!important}
+.btn-game svg{flex:none}
+@keyframes gamePulse{70%{box-shadow:0 0 0 14px rgba(95,214,207,0)}100%{box-shadow:0 0 0 0 rgba(95,214,207,0)}}
+.nav nav a.nav-game{color:#8ff0e8}
+.game-sec{position:relative;overflow:hidden;text-align:center;padding:clamp(70px,10vw,130px) 20px}
+.game-sec::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#05090c 0%,rgba(5,9,12,.55) 35%,rgba(5,9,12,.85) 100%),url(juego/assets/img/portada-escena.webp) center 28%/cover;z-index:0}
+.game-sec .wrap{position:relative;z-index:1;max-width:760px;margin:0 auto}
+.game-sec .badge{display:inline-block;margin-bottom:14px;padding:5px 14px;border:1px solid rgba(95,214,207,.5);border-radius:99px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#8ff0e8}
+.game-sec h2 em{color:#8ff0e8}
+.game-sec p.lead{max-width:600px;margin:14px auto 26px;line-height:1.6;opacity:.92}
+.game-sec .meta{margin-top:18px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.65}
+</style>
 </head>
 <body>
 
@@ -30,9 +45,11 @@
     <a href="#fragmentos">Fragmentos</a>
     <a href="#escena">Universo</a>
     <a href="#escucha">Escucha</a>
+    <a class="nav-game" href="#juego">Videojuego</a>
     <a href="#medios">En TV</a>
     <a href="#comunidad">Comunidad</a>
   </nav>
+  <a class="btn btn-sm btn-game" href="juego/index.html">Jugar</a>
   <a class="btn btn-sm btn-primary" href="https://www.amazon.es/El-plan-Eliana-Ciencia-Ficci%C3%B3n/dp/B0HN77NQF7/" target="_blank" rel="noopener">Comprar</a>
 </header>
 
@@ -46,6 +63,7 @@
     <p class="tagline reveal">¿Y si la realidad que habitamos fuera un <strong>sistema de contención</strong> diseñado para protegernos de nosotros mismos?</p>
     <div class="cta reveal">
       <a class="btn btn-primary" href="https://www.amazon.es/El-plan-Eliana-Ciencia-Ficci%C3%B3n/dp/B0HN77NQF7/" target="_blank" rel="noopener">Comprar en Amazon</a>
+      <a class="btn btn-game" href="juego/index.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/><circle cx="18" cy="13.5" r=".6" fill="currentColor"/></svg> Juego interactivo</a>
       <a class="btn" href="#trailer"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M8 5v14l11-7z"/></svg> Ver el tráiler</a>
       <a class="btn" href="#escucha">Escuchar en Spotify</a>
     </div>
@@ -148,8 +166,8 @@
       <div class="frag-body">
         <span class="chap">Capítulo 4 · La renuncia</span>
         <blockquote>
-          <p>—Han cruzado el umbral —dijo—. Ahora falta la renuncia.</p>
-          <p>—¿Qué renuncia? —Preguntó Eliana—. La que el artefacto considere suficiente como para atravesar el umbral, replicó el custodio.</em></p>
+          <p>—La comprensión inicial ya ocurrió —dijo—. Ahora falta la prueba.</p>
+          <p>—¿Sirven? —respondió el custodio—. No sirven para <em>conservar su certeza</em>.</p>
         </blockquote>
       </div>
     </article>
@@ -159,8 +177,8 @@
       <div class="frag-body">
         <span class="chap">Capítulo 16 · La realidad editada</span>
         <blockquote>
-          <p>—Esto no es un fallo —dijo el custodio, mientras observaban una pantalla que mostraba tres horas distintas del mismo instante—. Es una arquitectura de Superposición Cuántica.</em>.</p>
-          <p>—Esto no pude ser real. ¿Cómo es posible? —preguntó Salvador.</p>
+          <p>—Esto no es un fallo —dijo el custodio, mientras observaban una pantalla que mostraba tres horas distintas del mismo instante—. Es una arquitectura que <em>admite corrección</em>.</p>
+          <p>—¿Corrección por quién? —preguntó Salvador.</p>
         </blockquote>
       </div>
     </article>
@@ -191,6 +209,17 @@
     <button class="g-item" data-src="assets/img/escena-3-poliedros.webp" data-cap="Las geometrías"><img loading="lazy" src="assets/img/escena-3-poliedros.webp" alt="Una figura ante poliedros oscuros flotando"><span>Las geometrías</span></button>
     <button class="g-item" data-src="assets/img/escena-4-custodio.webp" data-cap="El custodio"><img loading="lazy" src="assets/img/escena-4-custodio.webp" alt="Una figura encapuchada en mitad del desierto"><span>El custodio</span></button>
     <button class="g-item" data-src="assets/img/escena-5-yo-imposible.webp" data-cap="El Yo Imposible"><img loading="lazy" src="assets/img/escena-5-yo-imposible.webp" alt="Un rostro tallado en piedra con geometrías sagradas"><span>El Yo Imposible</span></button>
+  </div>
+</section>
+
+<!-- VIDEOJUEGO -->
+<section class="game-sec" id="juego">
+  <div class="wrap">
+    <span class="badge reveal">Nuevo · Episodio 1</span>
+    <h2 class="reveal">Entra en el <em>mundo de Eliana</em></h2>
+    <p class="lead reveal">Explora la excavación de Danakil, interroga al equipo, resuelve los enigmas de la cámara y decide el destino de Nadir frente al custodio. Un misterio interactivo basado en los primeros capítulos de la novela. Gratis, en tu navegador, en español e inglés.</p>
+    <div class="cta center reveal"><a class="btn btn-primary btn-game" href="juego/index.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/><circle cx="18" cy="13.5" r=".6" fill="currentColor"/></svg> Jugar ahora</a></div>
+    <p class="meta reveal">The Anomaly · 10–15 min · ES / EN · móvil y ordenador</p>
   </div>
 </section>
 
@@ -284,6 +313,7 @@
     <p class="finale-a reveal">«Pasemos al <em>Plan B</em>».</p>
     <div class="cta center reveal">
       <a class="btn btn-primary" href="https://www.amazon.es/El-plan-Eliana-Ciencia-Ficci%C3%B3n/dp/B0HN77NQF7/" target="_blank" rel="noopener">Comprar en Amazon</a>
+      <a class="btn btn-game" href="juego/index.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/><circle cx="18" cy="13.5" r=".6" fill="currentColor"/></svg> Jugar el videojuego</a>
       <a class="btn" href="#trailer">Ver el tráiler</a>
       <a class="btn" href="https://www.instagram.com/elplanbdeeliana/" target="_blank" rel="noopener">Únete en Instagram</a>
     </div>
@@ -292,7 +322,7 @@
 
 <footer class="footer">
   <p>© El Plan B de Eliana · David Hernán Tardini · Letrame Grupo Editorial</p>
-  <p class="links"><a href="https://www.instagram.com/elplanbdeeliana/" target="_blank" rel="noopener">Instagram</a> · <a href="https://open.spotify.com/episode/6m3lRO2fRLRMpxyUTOe102" target="_blank" rel="noopener">Spotify</a> · <a href="https://www.amazon.es/El-plan-Eliana-Ciencia-Ficci%C3%B3n/dp/B0HN77NQF7/" target="_blank" rel="noopener">Amazon</a> · <a href="#inicio">Volver arriba ↑</a></p>
+  <p class="links"><a href="juego/index.html">Videojuego</a> · <a href="https://www.instagram.com/elplanbdeeliana/" target="_blank" rel="noopener">Instagram</a> · <a href="https://open.spotify.com/episode/6m3lRO2fRLRMpxyUTOe102" target="_blank" rel="noopener">Spotify</a> · <a href="https://www.amazon.es/El-plan-Eliana-Ciencia-Ficci%C3%B3n/dp/B0HN77NQF7/" target="_blank" rel="noopener">Amazon</a> · <a href="#inicio">Volver arriba ↑</a></p>
 </footer>
 
 <div class="lightbox" id="lightbox" hidden>
