@@ -1,6 +1,19 @@
 # El Plan B de Eliana · The Anomaly (Episodio 1)
 
+Aventura narrativa interactiva (HTML + CSS + JavaScript puro, sin frameworks ni backend) basada en los capítulos 1–4 de la novela.
+Duración aproximada: 10–15 minutos · 5 escenas · 10 pruebas · 3 enigmas · 2 finales · guardado automático en el navegador.
 
+## Probarlo en local
+Abre una terminal en esta carpeta y ejecuta `python3 -m http.server 8000`; visita http://localhost:8000.
+(También funciona abriendo `index.html` directamente, pero un servidor local es lo más fiable.)
+
+## Publicarlo en GitHub Pages
+1. Crea un repositorio (por ejemplo `elplanbdeeliana-juego`) y sube **todo el contenido de esta carpeta** (con `index.html` en la raíz).
+2. En GitHub: **Settings → Pages → Build and deployment → Deploy from a branch**, rama `main`, carpeta `/ (root)` → Save.
+3. En 1–2 minutos estará en `https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/`.
+4. Opcional: enlázalo desde tu web del libro (`https://www.elplanbdeeliana.com/`) y desde Instagram.
+
+Si lo alojas dentro de tu web actual, copia la carpeta como `/juego/` y enlaza a `juego/index.html`.
 
 ## Estructura
 ```
