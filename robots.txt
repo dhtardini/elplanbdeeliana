@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://dhtardini.github.io/elplanbdeeliana/sitemap.xml
+Sitemap: https://www.elplanbdeeliana.com/sitemap.xml
