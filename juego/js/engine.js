@@ -216,7 +216,7 @@ window.Game = (function () {
     function sel(id, btn, quiet) {
       $$('.item', grid).forEach(function (x) { x.classList.remove('sel'); }); btn.classList.add('sel'); if (!quiet) sfx('ui');
       var it = EP.items[id];
-      det.innerHTML = '<h3></h3><p></p>' + (it.usable ? '<button type="button" class="btn primary use"></button>' : '');
+      det.innerHTML = (it.img ? '<img class="item-img" alt="" src="' + it.img + '">' : '') + '<h3></h3><p></p>' + (it.usable ? '<button type="button" class="btn primary use"></button>' : '');
       $('h3', det).textContent = t('i.' + id + '.name'); $('p', det).textContent = t('i.' + id + '.desc');
       if (it.usable) { var ub = $('.use', det); ub.textContent = t('ui.btn.use'); ub.addEventListener('click', function () { setUsing(id); closePanel(p); }); }
     }
@@ -231,6 +231,7 @@ window.Game = (function () {
   G.vision = function (keys, opts) {
     return new Promise(async function (res) {
       var v = D.vision; v.innerHTML = '<div class="rings"></div><p></p>'; v.classList.add('on'); var p = $('p', v);
+      v.style.backgroundImage = (opts && opts.img) ? 'linear-gradient(rgba(1,6,8,.55),rgba(1,6,8,.78)),url(' + opts.img + ')' : ''; v.classList.toggle('pic', !!(opts && opts.img));
       if (opts && opts.sfx) sfx(opts.sfx);
       var skipped = false; function skip() { skipped = true; } v.addEventListener('click', skip);
       for (var i = 0; i < keys.length; i++) {
@@ -238,7 +239,7 @@ window.Game = (function () {
         var wait = 0, total = Math.max(2800, t(keys[i]).length * 55); while (wait < total && !skipped) { await sleep(60); wait += 60; }
         p.classList.remove('in'); await sleep(450);
       }
-      v.removeEventListener('click', skip); v.classList.remove('on'); res();
+      v.removeEventListener('click', skip); v.classList.remove('on'); v.style.backgroundImage = ''; res();
     });
   };
 
@@ -317,6 +318,7 @@ window.Game = (function () {
   async function enterScene(id, opts) { G.busy = 1; D.app.classList.add('busy'); try { await G.goto(id, opts); } catch (e) { console.error(e); } G.busy = 0; D.app.classList.remove('busy'); refreshScene(); }
 
   /* ---------- puzzles ---------- */
+  G.hard = function () { try { return localStorage.getItem('planb_diff') === 'hard'; } catch (e) { return false; } };
   G.puzzle = function (type, cfg) {
     cfg = cfg || {};
     return new Promise(function (res) {
@@ -333,7 +335,7 @@ window.Game = (function () {
       }
       var api = { body: body, msg: msg, solve: function () { finish(true, false); }, fail: function () { sfx('error'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); },
         onHint: null, onReveal: null };
-      var tick = setInterval(function () { if (Date.now() - startedAt > 45000) revBtn.hidden = false; }, 1000);
+      var tick = setInterval(function () { if (!G.hard() && Date.now() - startedAt > 45000) revBtn.hidden = false; }, 1000);
       hintBtn.onclick = function () { hints++; sfx('ui'); if (api.onHint) api.onHint(hints); };
       revBtn.onclick = function () { hints += 3; if (api.onReveal) api.onReveal(); finish(true, true); };
       closeBtn.onclick = function () { finish(false); };
@@ -366,24 +368,21 @@ window.Game = (function () {
       '<div><b>' + found + '/' + total + '</b><span>' + t('ui.end.endings') + '</span></div>' +
       '<div><b>' + clean + '/' + pz + '</b><span>' + t('ui.end.puzzles') + '</span></div></div>' +
       (cons ? '<h3>' + t('ui.end.consequences') + '</h3><ul class="cons">' + cons + '</ul>' : '') +
+      '<div id="badge-slot"></div>' +
       '<div class="book-cta"><h3>' + t('ui.end.book.t') + '</h3><p>' + t('ui.end.book.d') + '</p><div class="row">' +
       '<a class="btn primary" target="_blank" rel="noopener" href="' + G.config.links.book + '">' + t('ui.end.btn.book') + '</a>' +
       '<a class="btn" target="_blank" rel="noopener" href="' + G.config.links.instagram + '">' + t('ui.end.btn.ig') + '</a>' +
       '<a class="btn" target="_blank" rel="noopener" href="' + G.config.links.spotify + '">' + t('ui.end.btn.spotify') + '</a>' +
       '<a class="btn" target="_blank" rel="noopener" href="' + G.config.links.web + '">' + t('ui.end.btn.web') + '</a></div></div>' +
       '<div class="row actions"><button class="btn" id="end-rechoose">' + t('ui.btn.rechoose') + '</button><button class="btn" id="end-again">' + t('ui.btn.again') + '</button>' +
-      '<button class="btn" id="end-share">' + t('ui.end.share') + '</button><button class="btn ghost" id="end-menu">' + t('ui.btn.menu') + '</button></div>' +
+      '<button class="btn ghost" id="end-menu">' + t('ui.btn.menu') + '</button></div>' +
       '<p class="next">' + t('ui.end.next') + '</p></div>';
     scr.classList.add('open'); scr.scrollTop = 0;
     $('#end-again', scr).onclick = function () { scr.classList.remove('open'); startNew(); };
     $('#end-menu', scr).onclick = function () { scr.classList.remove('open'); showTitle(); };
     var rc = $('#end-rechoose', scr); rc.hidden = !(G._cp || lsGet(CP_KEY));
     rc.onclick = function () { var cp = G._cp || JSON.stringify(lsGet(CP_KEY)); S = JSON.parse(cp); S.ending = null; scr.classList.remove('open'); D.app.classList.add('playing'); enterScene(S.scene, { fade: true }); };
-    $('#end-share', scr).onclick = function () {
-      var url = G.config.links.web, txt = t('ui.share.text');
-      if (navigator.share) navigator.share({ title: 'El Plan B de Eliana: The Anomaly', text: txt, url: url }).catch(function () {});
-      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { G.toast('ui.end.shared'); });
-    };
+    if (G.share) G.share.render($('#badge-slot', scr), id);
   }
 
   /* ---------- pantallas: título, intro, ayuda, pausa ---------- */
@@ -466,6 +465,8 @@ window.Game = (function () {
       langSel.value = i18n.lang;
       if (tl) $$('button', tl).forEach(function (b) { b.classList.toggle('on', b.dataset.lang === i18n.lang); b.setAttribute('aria-pressed', b.dataset.lang === i18n.lang); });
     }
+    var dsel = $('#sel-diff', p);
+    if (dsel) { try { dsel.value = localStorage.getItem('planb_diff') || 'normal'; } catch (e) {} dsel.onchange = function () { try { localStorage.setItem('planb_diff', dsel.value); } catch (e) {} }; }
     G.setLang = function (l) {
       if (G.config.languages.indexOf(l) < 0) return; i18n.lang = l; try { localStorage.setItem('planb_lang', l); } catch (e) {}
       applyStaticI18n(); document.title = t('ui.doc.title'); syncLang();

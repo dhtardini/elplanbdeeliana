@@ -111,19 +111,37 @@
   };
   function sfx(n) { if (!ctx || S.muted) return; (SFX[n] || SFX.ui)(); }
 
-  /* Voz (opcional) */
-  var PITCH = { eliana: [1.05, 0.98], salvador: [0.75, 0.95], ines: [1.2, 0.98], tarek: [0.9, 1.02], nadir: [1.12, 1.0], custodio: [0.5, 0.82], silvia: [1.1, 1.0], narrator: [0.95, 0.9] };
+  /* Voz (opcional): se elige una voz femenina o masculina según el personaje.
+     Los navegadores no indican el género de cada voz, así que se reconoce por el nombre y,
+     si no hay ninguna adecuada, se fuerza con el tono. */
+  var FEMALE = { eliana: 1, ines: 1, silvia: 1, narrator: 1 };
+  var PITCH = { eliana: [1.08, 0.98], ines: [1.18, 0.97], silvia: [1.02, 1.03], narrator: [1.0, 0.92], salvador: [0.8, 0.95], tarek: [0.9, 1.02], nadir: [1.0, 1.0], custodio: [0.55, 0.82] };
+  var FEM_RE = /female|femenin|mujer|helena|laura|m[oó]nica|paulina|sabina|elvira|dalia|salom[eé]|luc[ií]a|elena|carmen|marisol|ximena|camila|isabela|esperanza|marina|mar[ií]a|ana\b|zira|hazel|susan|samantha|victoria|karen|moira|fiona|tessa|serena|libby|sonia|jenny|aria|catherine|allison|ava\b|joanna|kendra|kimberly|salli|amy|emma|natasha|clara|hilda|google espa[nñ]ol|google us english|google uk english female|google fran[cç]ais|microsoft .*(online|natural)?.*(sabela|ximena|elvira|dalia|salome)/i;
+  var MALE_RE = /\bmale\b|masculin|hombre|pablo|jorge|diego|juan\b|ra[uú]l|[aá]lvaro|enrique|carlos|miguel|andr[eé]s|david|mark\b|george|daniel|alex\b|fred\b|ryan|guy\b|james|thomas|oliver|arthur|rishi|liam|brian|matthew|gerardo|tom[aá]s|lorenzo|google uk english male|eddy|reed|rocko|grandpa|aaron|gordon|christopher|\beric\b|roger|steffan|richard|sean\b|alan\b|evan\b|davis|ronan|connor|jacob|elias|emilio|nicolas|ricardo|sergio|antonio|manuel|luca\b|marcos|jaime|felipe|alonso|pedro|arnau|isaac|jorge|raul/i;
   var voices = [];
   function curLang() { return (Game.i18n && Game.i18n.lang) || 'es'; }
-  function loadVoices() { if (window.speechSynthesis) { var re = new RegExp('^' + curLang(), 'i'); voices = speechSynthesis.getVoices().filter(function (v) { return re.test(v.lang); }); } }
+  function loadVoices() {
+    if (!window.speechSynthesis) return;
+    var all = speechSynthesis.getVoices(), re = new RegExp('^' + curLang(), 'i');
+    voices = all.filter(function (v) { return re.test(v.lang); });
+  }
   if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  function kind(v) { var n = v.name || ''; if (FEM_RE.test(n)) return 'f'; if (MALE_RE.test(n)) return 'm'; return '?'; }
+  function pickVoice(who) {
+    var wantF = !!FEMALE[who], want = wantF ? 'f' : 'm', pool = voices.filter(function (v) { return kind(v) === want; });
+    var names = ['eliana', 'ines', 'silvia', 'narrator', 'salvador', 'tarek', 'nadir', 'custodio'], idx = Math.max(0, names.indexOf(who));
+    if (pool.length) return { voice: pool[idx % pool.length], forced: false };
+    var unk = voices.filter(function (v) { return kind(v) === '?'; });          // sin género conocido: se fuerza con el tono
+    return { voice: (unk.length ? unk : voices)[0] || null, forced: true };
+  }
   function speak(text, who) {
     if (!S.speak || S.muted || !window.speechSynthesis || !text) return;
     try {
       loadVoices(); speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text), p = PITCH[who] || [1, 1];
+      var u = new SpeechSynthesisUtterance(text), p = (PITCH[who] || [1, 1]).slice(), pk = pickVoice(who);
+      if (pk.forced) p[0] = FEMALE[who] ? Math.max(p[0], 1.45) : Math.min(p[0], who === 'custodio' ? 0.3 : 0.5);
       u.lang = curLang() === 'en' ? 'en-GB' : 'es-ES'; u.pitch = p[0]; u.rate = p[1]; u.volume = Math.min(1, S.voice);
-      if (voices.length) { var v = voices[(who || '').length % voices.length]; if (who === 'custodio' || who === 'salvador' || who === 'tarek') v = voices[0]; u.voice = v; }
+      if (pk.voice) { u.voice = pk.voice; u.lang = pk.voice.lang; }
       speechSynthesis.speak(u);
     } catch (e) {}
   }

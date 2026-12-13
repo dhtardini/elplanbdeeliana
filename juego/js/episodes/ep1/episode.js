@@ -25,7 +25,8 @@
   var items = {
     informes: { icon: 'tablet' }, estratigrafia: { icon: 'down' }, grabados: { icon: 'glyph' }, lector: { icon: 'lens', usable: true },
     advertencia: { icon: 'doc' }, pulso: { icon: 'eye' }, sello: { icon: 'seal' }, franjas: { icon: 'rings' },
-    traduccion: { icon: 'spiral' }, regla: { icon: 'mask' }
+    traduccion: { icon: 'spiral', img: IMG + 'tablilla.webp' }, regla: { icon: 'mask' },
+    discos: { icon: 'rings', img: IMG + 'corredor.webp' }, escaner: { icon: 'lens' }, umbrales: { icon: 'glyph', img: IMG + 'muro.webp' }, eco: { icon: 'eye', img: IMG + 'runas.webp' }
   };
 
   /* ---------------- CAMPAMENTO ---------------- */
@@ -88,7 +89,7 @@
     var ok = await G.puzzle('scan', { id: 'sello', title: 'pz.scan.title', desc: 'pz.scan.desc', seed: 7, sealIndex: 19 });
     if (!ok) { G.objective('obj.seal'); await nar('an.imagenes'); return; }
     await nar('an.seal.n1'); G.give('sello'); await nar('an.seal.n2');
-    G.set('sello_done'); G.music('chamber'); await G.goto('camara');
+    G.set('sello_done'); G.music('chamber'); await G.goto('corredor');
   }
   async function checkPulse() {
     if (G.f('pulse') || !G.f('nucleo') || !G.has('advertencia')) return;
@@ -120,7 +121,7 @@
           G.give('advertencia'); await checkPulse();
         } },
       { id: 'imagenes', x: 4, y: 40, w: 22, h: 22, icon: 'doc', if: function () { return G.f('pulse') && !G.has('sello'); }, onClick: async function () { await runSeal(); } },
-      { id: 'salida', x: 76, y: 56, w: 20, h: 16, icon: 'down', if: function () { return G.has('sello'); }, onClick: async function () { await G.goto('camara'); } }
+      { id: 'salida', x: 76, y: 56, w: 20, h: 16, icon: 'down', if: function () { return G.has('sello'); }, onClick: async function () { await G.goto('corredor'); } }
     ],
     talk: {
       ines: async function () { await say('ines', G.has('advertencia') ? 'an.ines.post' : 'an.ines.pre'); },
@@ -140,7 +141,7 @@
     await nar('ca.act.n1'); G.sfx('pulse'); G.flash('#9dffb4');
     await say('ines', 'ca.act.ines1'); await say('eliana', 'ca.act.e1'); await say('ines', 'ca.act.ines2');
     await nar('ca.act.n2');
-    await G.vision(['vv.1', 'vv.2'], { sfx: 'memory' });
+    await G.vision(['vv.1', 'vv.2'], { sfx: 'memory', img: IMG + 'rostro.webp' });
     await say('ines', 'ca.act.ines3'); await nar('ca.act.n3');
     await say('silvia', 'ca.act.ing'); await say('salvador', 'ca.act.sal'); await nar('ca.act.n4');
     G.music('tension'); await G.goto('horizonte');
@@ -162,7 +163,7 @@
         await nar('ca.hueco1'); await say('ines', 'ca.hueco2'); await say('eliana', 'ca.hueco3'); await say('ines', 'ca.hueco4');
         var c = await G.choose([{ id: 'back', key: 'ca.hueco.c1' }, { id: 'hand', key: 'ca.hueco.c2', decisive: true }]);
         G.set('hueco', c);
-        if (c === 'back') { G.inc('caution'); await nar('ca.hueco.r1'); } else { G.inc('curiosity', 2); await nar('ca.hueco.r2'); }
+        if (c === 'back') { G.inc('caution'); await nar('ca.hueco.r1'); } else { G.inc('curiosity', 2); await G.vision(['ca.hueco.v'], { sfx: 'memory', img: IMG + 'mano.webp' }); await nar('ca.hueco.r2'); }
       } }
     ],
     talk: {
@@ -187,7 +188,7 @@
   async function runSeq() {
     var ok = await G.puzzle('sequence', { id: 'secuencia', title: 'pz.seq.title', desc: 'pz.seq.desc', sequence: [1, 1, 2, 3, 5, 8], answer: 13, choices: [11, 12, 13, 21] });
     if (!ok) { G.objective('obj.translate'); return; }
-    await say('ines', 'hz.ines4'); await say('ines', 'hz.ines5'); G.give('traduccion');
+    await say('ines', 'hz.ines4'); await say('ines', 'hz.ines5'); G.give('traduccion'); await G.vision(['hz.tab'], { sfx: 'clue', img: IMG + 'tablilla.webp' });
     await say('eliana', 'hz.e3'); await say('ines', 'hz.ines6');
     await say('salvador', 'hz.sal2');
     var c = await G.choose([{ id: 'c1', key: 'hz.c1' }, { id: 'c2', key: 'hz.c2' }]);
@@ -214,7 +215,7 @@
     G.set('hz_end');
     await nar('hz.n9'); G.sfx('pulse'); G.shake();
     await say('ines', 'hz.ines8'); await say('custodio', 'hz.cus6'); await say('eliana', 'hz.e5'); await nar('hz.n10');
-    await say('custodio', 'hz.cus7'); G.music('threshold'); await G.goto('umbral');
+    await say('custodio', 'hz.cus7'); G.music('threshold'); await G.goto('muro');
   }
   var horizonte = {
     bg: IMG + 'escena-4-custodio.webp', ar: 900 / 1587, mood: 'tension',
@@ -222,13 +223,13 @@
     hotspots: [
       { id: 'libreta', x: 6, y: 78, w: 30, h: 16, icon: 'doc', if: function () { return G.f('hz_intro') && !G.has('traduccion'); }, onClick: async function () { await nar('hz.libreta'); await runSeq(); } },
       { id: 'custodio', x: 32, y: 30, w: 38, h: 52, icon: 'mask', if: function () { return G.f('cus_appeared'); }, onClick: async function () {
-        if (G.f('hz_end')) { await say('custodio', 'hz.cus7'); await G.goto('umbral'); } else await custodioHub();
+        if (G.f('hz_end')) { await say('custodio', 'hz.cus7'); await G.goto('muro'); } else await custodioHub();
       } }
     ],
     talk: {
       salvador: async function () { await say('salvador', G.f('cus_appeared') ? 'hz.sal4' : 'hz.sal2'); },
       ines: async function () { await say('ines', G.has('traduccion') ? 'hz.ines6' : 'hz.ines3'); },
-      custodio: async function () { if (G.f('hz_end')) { await say('custodio', 'hz.cus7'); await G.goto('umbral'); } else await custodioHub(); }
+      custodio: async function () { if (G.f('hz_end')) { await say('custodio', 'hz.cus7'); await G.goto('muro'); } else await custodioHub(); }
     },
     onEnter: async function () {
       if (G.f('hz_intro')) return;
@@ -237,6 +238,128 @@
       await say('ines', 'hz.ines1'); await say('eliana', 'hz.e1'); await say('ines', 'hz.ines2');
       await nar('hz.n5'); await say('eliana', 'hz.e2'); await say('ines', 'hz.ines3');
       G.objective('obj.translate'); await runSeq();
+    }
+  };
+
+
+  /* ---------------- CORREDOR DE LOS DISCOS (nuevo) ---------------- */
+  async function runDial() {
+    var ok = await G.puzzle('dial', { id: 'discos', title: 'pz.dial.title', desc: 'pz.dial.desc', seed: 11 });
+    if (!ok) { G.objective('obj.dial'); return; }
+    await nar('cr.ok.n1'); await say('tarek', 'cr.ok.tarek'); await nar('cr.ok.n2'); G.music('chamber'); await G.goto('camara');
+  }
+  var corredor = {
+    bg: IMG + 'corredor.webp', ar: 0.5351, mood: 'chamber',
+    people: ['ines', 'tarek'],
+    hotspots: [
+      { id: 'disco1', x: 0, y: 22, w: 24, h: 50, icon: 'rings', onClick: async function () { await nar('cr.disco1'); if (!G.has('discos')) { G.give('discos'); G.objective('obj.dial'); } } },
+      { id: 'disco2', x: 76, y: 22, w: 24, h: 50, icon: 'rings', onClick: async function () { await nar('cr.disco2'); } },
+      { id: 'puerta', x: 36, y: 33, w: 28, h: 33, icon: 'lock', onClick: async function () {
+        if (!G.has('discos')) { await say('eliana', 'cr.puerta.no'); return; }
+        await runDial();
+      } }
+    ],
+    talk: {
+      ines: async function () { await say('ines', G.has('discos') ? 'cr.ines.b' : 'cr.ines.a'); },
+      tarek: async function () { await say('tarek', G.has('discos') ? 'cr.tarek.b' : 'cr.tarek.a'); }
+    },
+    onEnter: async function () {
+      if (G.f('cr_intro')) return;
+      G.set('cr_intro'); G.objective('obj.corredor'); G.music('chamber');
+      await nar('cr.n1'); await say('tarek', 'cr.tarek1'); await say('ines', 'cr.ines1'); await say('eliana', 'cr.e1'); await nar('cr.n2');
+    }
+  };
+
+  /* ---------------- MURO DE UMBRALES (nuevo) ---------------- */
+  async function runGrid() {
+    var ok = await G.puzzle('grid', { id: 'umbrales', title: 'pz.grid.title', desc: 'pz.grid.desc', seed: 21 });
+    if (!ok) { G.objective('obj.muro'); return; }
+    await nar('mu.ok.n1'); G.give('umbrales'); await say('ines', 'mu.ok.ines'); await say('nadir', 'mu.ok.nadir'); await nar('mu.ok.n2');
+    G.music('threshold'); await G.goto('runas');
+  }
+  var muro = {
+    bg: IMG + 'muro.webp', ar: 0.6048, mood: 'tension',
+    people: ['tarek', 'ines', 'nadir'],
+    hotspots: [
+      { id: 'escaner', x: 10, y: 44, w: 34, h: 22, icon: 'lens', onClick: async function () {
+        if (G.has('escaner')) { await nar('mu.scan.again'); return; }
+        await nar('mu.scan'); await say('tarek', 'mu.scan.tarek'); G.give('escaner'); G.objective('obj.muro');
+      } },
+      { id: 'simbolos', x: 55, y: 20, w: 45, h: 60, icon: 'glyph', onClick: async function () {
+        if (!G.has('escaner')) { await say('eliana', 'mu.sym.no'); return; }
+        await runGrid();
+      } }
+    ],
+    talk: {
+      tarek: async function () { await say('tarek', G.has('escaner') ? 'mu.tarek.b' : 'mu.tarek.a'); },
+      ines: async function () { await say('ines', 'mu.ines.a'); },
+      nadir: async function () { await say('nadir', 'mu.nadir.a'); await say('eliana', 'mu.nadir.e'); }
+    },
+    onEnter: async function () {
+      if (G.f('mu_intro')) return;
+      G.set('mu_intro'); G.objective('obj.muro'); G.music('tension');
+      await nar('mu.n1'); await say('tarek', 'mu.tarek1'); await say('eliana', 'mu.e1'); await say('nadir', 'mu.nadir1'); await nar('mu.n2');
+    }
+  };
+
+  /* ---------------- LA LOSA DE RUNAS (nuevo) ---------------- */
+  async function runEcho() {
+    var ok = await G.puzzle('echo', { id: 'eco', title: 'pz.echo.title', desc: 'pz.echo.desc', seed: 5 });
+    if (!ok) { G.objective('obj.runas'); return; }
+    await nar('ru.ok.n1'); G.give('eco'); await say('silvia', 'ru.ok.silvia'); await say('ines', 'ru.ok.ines'); await nar('ru.ok.n2');
+    G.music('tension'); await G.goto('mecanismo');
+  }
+  var runas = {
+    bg: IMG + 'runas.webp', ar: 0.4926, mood: 'threshold',
+    people: ['ines', 'silvia'],
+    hotspots: [
+      { id: 'losa', x: 22, y: 33, w: 55, h: 38, icon: 'glyph', onClick: async function () { if (!G.f('ru_try')) { G.set('ru_try'); await nar('ru.losa1'); } await runEcho(); } },
+      { id: 'luces', x: 2, y: 8, w: 30, h: 18, icon: 'eye', onClick: async function () { await nar('ru.luces'); } },
+      { id: 'cables', x: 4, y: 84, w: 55, h: 12, icon: 'search', onClick: async function () { await say('silvia', 'ru.cables'); } }
+    ],
+    talk: {
+      ines: async function () { await say('ines', 'ru.ines.a'); },
+      silvia: async function () { await say('silvia', 'ru.silvia.a'); }
+    },
+    onEnter: async function () {
+      if (G.f('ru_intro')) return;
+      G.set('ru_intro'); G.objective('obj.runas'); G.music('threshold');
+      await nar('ru.n1'); await say('silvia', 'ru.silvia1'); await say('ines', 'ru.ines1'); await say('eliana', 'ru.e1'); await nar('ru.n2');
+    }
+  };
+
+  /* ---------------- EL MECANISMO (nuevo) ---------------- */
+  async function runDeduce() {
+    var ok = await G.puzzle('deduce', { id: 'comprension', title: 'pz.deduce.title', desc: 'pz.deduce.desc', seed: 3, questions: [
+      { q: 'pz.dq1', opts: ['pz.dq1.a', 'pz.dq1.b', 'pz.dq1.c'], answer: 1, item: 'sello' },
+      { q: 'pz.dq2', opts: ['pz.dq2.a', 'pz.dq2.b', 'pz.dq2.c'], answer: 0, item: 'franjas' },
+      { q: 'pz.dq3', opts: ['pz.dq3.a', 'pz.dq3.b', 'pz.dq3.c'], answer: 2, item: 'regla' },
+      { q: 'pz.dq4', opts: ['pz.dq4.a', 'pz.dq4.b', 'pz.dq4.c'], answer: 0, item: 'traduccion' }
+    ] });
+    if (!ok) { G.objective('obj.mecanismo'); return; }
+    G.set('me_done'); await nar('me.ok.n1'); G.sfx('pulse'); G.shake(); await say('custodio', 'me.ok.cus1'); await say('silvia', 'me.ok.silvia');
+    await say('custodio', 'me.ok.cus2'); await nar('me.ok.n2'); G.music('threshold'); await G.goto('umbral');
+  }
+  var mecanismo = {
+    bg: IMG + 'mecanismo.webp', ar: 0.6383, mood: 'tension',
+    people: ['custodio', 'silvia'],
+    hotspots: [
+      { id: 'nucleo', x: 38, y: 58, w: 28, h: 20, icon: 'eye', onClick: async function () {
+        if (G.f('me_done')) { await G.goto('umbral'); return; }
+        if (!G.f('me_ask')) { G.set('me_ask'); await say('custodio', 'me.cus.ask'); }
+        await runDeduce();
+      } },
+      { id: 'anillos', x: 6, y: 4, w: 88, h: 40, icon: 'rings', onClick: async function () { await nar('me.anillos'); } },
+      { id: 'pasarela', x: 12, y: 22, w: 22, h: 20, icon: 'search', onClick: async function () { await say('silvia', 'me.pasarela'); } }
+    ],
+    talk: {
+      custodio: async function () { if (G.f('me_done')) { await say('custodio', 'me.ok.cus2'); await G.goto('umbral'); } else { await say('custodio', 'me.cus.ask'); await runDeduce(); } },
+      silvia: async function () { await say('silvia', 'me.silvia.a'); }
+    },
+    onEnter: async function () {
+      if (G.f('me_intro')) return;
+      G.set('me_intro'); G.objective('obj.mecanismo'); G.music('tension');
+      await nar('me.n1'); await say('silvia', 'me.silvia1'); await say('custodio', 'me.cus1'); await say('eliana', 'me.e1'); await nar('me.n2');
     }
   };
 
@@ -325,20 +448,20 @@
     if (G.f('hueco') === 'hand') out.push('ep.hand'); else if (G.f('hueco') === 'back') out.push('ep.back');
     var sv = G.state.solved, vals = Object.keys(sv).map(function (k) { return sv[k]; });
     if (vals.some(function (v) { return v === 'assisted'; })) out.push('ep.assist');
-    else if (vals.length === 3 && vals.every(function (v) { return v === 'clean'; })) out.push('ep.clean');
+    else if (vals.length >= 7 && vals.every(function (v) { return v === 'clean'; })) out.push('ep.clean');
     return out;
   }
 
-  var art = IMG + 'escena-5-yo-imposible.webp';
+  var artA = IMG + 'mano.webp', artB = IMG + 'siluetas.webp';
   G.registerEpisode({
     id: 'ep1', start: 'camp', people: people, items: items,
-    scenes: { camp: camp, antecamara: antecamara, camara: camara, horizonte: horizonte, umbral: umbral },
+    scenes: { camp: camp, antecamara: antecamara, corredor: corredor, camara: camara, horizonte: horizonte, muro: muro, runas: runas, mecanismo: mecanismo, umbral: umbral },
     endings: {
-      renuncia: { art: art, title: 'end.renuncia.title', subtitle: 'end.renuncia.subtitle', text: ['end.renuncia.t1', 'end.renuncia.t2'], hook: 'end.renuncia.hook' },
-      limite: { art: art, title: 'end.limite.title', subtitle: 'end.limite.subtitle', text: ['end.limite.t1', 'end.limite.t2'], hook: 'end.limite.hook' }
+      renuncia: { art: artA, title: 'end.renuncia.title', subtitle: 'end.renuncia.subtitle', text: ['end.renuncia.t1', 'end.renuncia.t2'], hook: 'end.renuncia.hook' },
+      limite: { art: artB, title: 'end.limite.title', subtitle: 'end.limite.subtitle', text: ['end.limite.t1', 'end.limite.t2'], hook: 'end.limite.hook' }
     },
     epilogue: epilogue,
-    puzzlesList: { sello: 1, franjas: 1, secuencia: 1 },
+    puzzlesList: { sello: 1, franjas: 1, secuencia: 1, discos: 1, umbrales: 1, eco: 1, comprension: 1 },
     intro: ['intro.1', 'intro.2', 'intro.3', 'intro.4', 'intro.5', 'intro.6']
   });
 })(window.Game);

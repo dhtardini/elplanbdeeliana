@@ -122,4 +122,157 @@
     api.onHint = function (n) { api.msg.textContent = t('pz.seq.hint' + Math.min(n, 2)); };
     api.onReveal = function () { $q(b3).textContent = cfg.answer; };
   };
+
+  /* ---------- 4. DIAL: tres anillos acoplados (cada giro arrastra a otro anillo) ---------- */
+  Game.puzzles.dial = function (api, cfg) {
+    var N = 8, hard = Game.hard(), minD = hard ? 6 : 4, rnd = rng(cfg.seed || 11);
+    var MV = [[1, -1, 0], [0, 1, -1], [-1, 0, 1]];                      // giro horario del anillo i: efecto sobre (a,b,c)
+    function apply(st, i, dir) { return st.map(function (v, k) { return (v + dir * MV[i][k] + N * 4) % N; }); }
+    function key(st) { return st.join(','); }
+    function bfs(from) {                                               // camino mínimo hasta [0,0,0]
+      var q = [from], prev = {}; prev[key(from)] = null;
+      while (q.length) { var cur = q.shift(); if (key(cur) === '0,0,0') break;
+        for (var i = 0; i < 3; i++) for (var d = -1; d <= 1; d += 2) { var nx = apply(cur, i, d), k = key(nx); if (!(k in prev)) { prev[k] = { from: cur, i: i, d: d }; q.push(nx); } } }
+      var path = [], k2 = '0,0,0'; if (!(k2 in prev)) return null;
+      while (prev[k2]) { var p = prev[k2]; path.unshift({ i: p.i, d: p.d }); k2 = key(p.from); }
+      return path;
+    }
+    function scramble() { var st = [0, 0, 0], tries = 0, best; do { st = [0, 0, 0]; var n = minD + 4; for (var j = 0; j < n; j++) st = apply(st, Math.floor(rnd() * 3), rnd() < .5 ? 1 : -1); best = bfs(st); tries++; } while ((!best || best.length < minD) && tries < 200); return st; }
+    var st = scramble(), moves = 0;
+    var box = document.createElement('div'); box.className = 'dial'; api.body.appendChild(box);
+    var svg = svgEl('svg', { viewBox: '-110 -110 220 220', class: 'dial-svg' }, box);
+    var radii = [92, 68, 44], groups = [];
+    radii.forEach(function (r, i) {
+      var g = svgEl('g', { class: 'dg dg' + i }, svg); groups.push(g);
+      svgEl('circle', { r: r, fill: 'none', stroke: 'currentColor', 'stroke-width': 19, opacity: .13 }, g);
+      for (var k = 0; k < N; k++) {
+        var a = (k / N) * Math.PI * 2 - Math.PI / 2, x = Math.cos(a) * r, y = Math.sin(a) * r;
+        var seg = svgEl('g', { transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + (k * 360 / N).toFixed(1) + ')' }, g);
+        if (k === 0) { svgEl('path', { d: 'M0 -8 L8 0 L0 8 L-8 0 Z', fill: 'var(--amber)' }, seg); svgEl('path', { d: 'M0 -8 V8', stroke: '#1a0f00', 'stroke-width': 1.6 }, seg); }
+        else { svgEl('circle', { r: 2 + (k % 3), fill: 'currentColor', opacity: .7 }, seg); }
+      }
+    });
+    svgEl('path', { d: 'M0 -104 L7 -94 L-7 -94 Z', fill: 'var(--amber)' }, svg);   // marca superior
+    svgEl('circle', { r: 11, fill: 'currentColor', opacity: .85 }, svg);
+    var ctrl = document.createElement('div'); ctrl.className = 'dial-ctrl'; box.appendChild(ctrl);
+    var btns = [];
+    for (var i = 0; i < 3; i++) (function (i) {
+      var row = document.createElement('div'); row.className = 'dial-row';
+      var lb = document.createElement('span'); lb.textContent = t('pz.dial.ring', { n: i + 1 }); row.appendChild(lb);
+      [-1, 1].forEach(function (d) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn rot'; b.textContent = d < 0 ? '⟲' : '⟳'; b.setAttribute('aria-label', t(d < 0 ? 'pz.dial.ccw' : 'pz.dial.cw', { n: i + 1 })); b.dataset.i = i; b.dataset.d = d; b.onclick = function () { move(i, d); }; row.appendChild(b); btns.push(b); });
+      ctrl.appendChild(row);
+    })(i);
+    var mv = document.createElement('p'); mv.className = 'moves'; ctrl.appendChild(mv);
+    var rot = [0, 0, 0];
+    function draw() { st.forEach(function (v, i) { var target = v; var cur = rot[i]; var delta = ((target - (cur % N)) + N + N / 2) % N - N / 2; rot[i] = cur + delta; groups[i].style.transform = 'rotate(' + (-rot[i] * 360 / N) + 'deg)'; }); mv.textContent = t('pz.dial.moves', { n: moves }); }
+    function move(i, d) { st = apply(st, i, d); moves++; Game.audio && Game.audio.sfx('hover'); draw(); btns.forEach(function (b) { b.classList.remove('glow'); }); api.msg.textContent = ''; if (key(st) === '0,0,0') { api.msg.textContent = t('pz.dial.ok'); api.solve(); } }
+    draw();
+    api.onHint = function (n) {
+      if (n === 1) { api.msg.textContent = t('pz.dial.hint1'); return; }
+      var path = bfs(st); if (!path || !path.length) return; var m = path[0];
+      api.msg.textContent = t('pz.dial.hint2'); btns.forEach(function (b) { b.classList.toggle('glow', +b.dataset.i === m.i && +b.dataset.d === m.d); });
+    };
+    api.onReveal = function () { st = [0, 0, 0]; draw(); };
+  };
+
+  /* ---------- 5. ECHO: repetir la secuencia de runas (memoria) ---------- */
+  Game.puzzles.echo = function (api, cfg) {
+    var hard = Game.hard(), LEN = hard ? 7 : 5, rnd = rng(cfg.seed || 5), seq = [];
+    for (var i = 0; i < LEN; i++) { var v; do { v = Math.floor(rnd() * 6); } while (i && v === seq[i - 1]); seq.push(v); }
+    var box = document.createElement('div'); box.className = 'echo'; api.body.appendChild(box);
+    var svg = svgEl('svg', { viewBox: '-100 -100 200 200', class: 'echo-svg' }, box), runes = [];
+    var PATHS = ['M0 -16 V16 M-10 -6 L0 -16 L10 -6', 'M-14 12 L0 -14 L14 12 Z M0 -2 V8', 'M-12 -12 H12 V12 H-12 Z M-12 0 H12', 'M-14 0 Q0 -22 14 0 Q0 22 -14 0 M0 -4 V4', 'M-12 -14 L12 14 M12 -14 L-12 14 M0 -14 V14', 'M-14 -4 H14 M-14 6 H14 M-6 -14 V16 M6 -14 V16'];
+    for (var k = 0; k < 6; k++) {
+      var a = (k / 6) * Math.PI * 2 - Math.PI / 2, x = Math.cos(a) * 62, y = Math.sin(a) * 62;
+      var g = svgEl('g', { class: 'rune', transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')', tabindex: 0, role: 'button', 'aria-label': t('pz.echo.rune', { n: k + 1 }) }, svg);
+      svgEl('circle', { r: 24, class: 'rb' }, g); svgEl('path', { d: PATHS[k], class: 'rp', fill: 'none', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+      (function (k, g) { g.addEventListener('click', function () { press(k); }); g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(k); } }); })(k, g);
+      runes.push(g);
+    }
+    var ctr = document.createElement('div'); ctr.className = 'echo-ctrl'; box.appendChild(ctr);
+    var go = document.createElement('button'); go.type = 'button'; go.className = 'btn primary'; go.textContent = t('pz.echo.play'); ctr.appendChild(go);
+    var prog = document.createElement('p'); prog.className = 'moves'; ctr.appendChild(prog);
+    var round = 1, pos = 0, playing = false, input = false, slow = 1, dead = false;
+    function lit(k, on) { runes[k].classList.toggle('lit', on); }
+    function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function showProg() { prog.textContent = t('pz.echo.round', { n: round, total: LEN }); }
+    async function play() {
+      if (playing) return; playing = true; input = false; pos = 0; api.msg.textContent = t('pz.echo.watch'); go.disabled = true;
+      await sleep(500);
+      for (var i = 0; i < round && !dead; i++) { lit(seq[i], true); Game.audio && Game.audio.sfx('hover'); await sleep(620 * slow); lit(seq[i], false); await sleep(260 * slow); }
+      playing = false; go.disabled = false; input = true; api.msg.textContent = t('pz.echo.you'); showProg();
+    }
+    async function press(k) {
+      if (!input || dead) return; lit(k, true); setTimeout(function () { lit(k, false); }, 220);
+      if (k !== seq[pos]) { input = false; api.msg.textContent = t('pz.echo.bad'); api.fail(); round = Math.max(1, round - (hard ? round - 1 : 1)); showProg(); return; }
+      Game.audio && Game.audio.sfx('ui'); pos++;
+      if (pos === round) { input = false; if (round === LEN) { api.msg.textContent = t('pz.echo.ok'); api.solve(); } else { round++; showProg(); api.msg.textContent = t('pz.echo.next'); setTimeout(play, 900); } }
+    }
+    go.onclick = function () { play(); };
+    showProg(); api.msg.textContent = t('pz.echo.intro');
+    api.onHint = function (n) { slow = 1.6; api.msg.textContent = t('pz.echo.hint' + Math.min(n, 2)); if (n >= 2) { var shown = seq.slice(0, round).map(function (v) { return v + 1; }).join(' · '); api.msg.textContent += '  ' + shown; } };
+    api.onReveal = function () { dead = true; };
+  };
+
+  /* ---------- 6. GRID: sudoku 4x4 de símbolos (el muro de umbrales) ---------- */
+  Game.puzzles.grid = function (api, cfg) {
+    var hard = Game.hard(), rnd = rng(cfg.seed || 21), GIVENS = hard ? 5 : 7;
+    function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+    var base = [[0, 1, 2, 3], [2, 3, 0, 1], [1, 0, 3, 2], [3, 2, 1, 0]], perm = shuffle([0, 1, 2, 3]);
+    var rows = shuffle([0, 1]).concat(shuffle([2, 3])), cols = shuffle([0, 1]).concat(shuffle([2, 3]));
+    if (rnd() < .5) rows = [rows[2], rows[3], rows[0], rows[1]]; if (rnd() < .5) cols = [cols[2], cols[3], cols[0], cols[1]];
+    var sol = rows.map(function (r) { return cols.map(function (c) { return perm[base[r][c]]; }); });
+    function ok(g, r, c, v) { for (var i = 0; i < 4; i++) { if (g[r][i] === v && i !== c) return false; if (g[i][c] === v && i !== r) return false; }
+      var br = r - r % 2, bc = c - c % 2; for (var a = 0; a < 2; a++) for (var b = 0; b < 2; b++) if (g[br + a][bc + b] === v && (br + a !== r || bc + b !== c)) return false; return true; }
+    function count(g, lim) { for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) if (g[r][c] < 0) { var n = 0; for (var v = 0; v < 4; v++) if (ok(g, r, c, v)) { g[r][c] = v; n += count(g, lim - n); g[r][c] = -1; if (n >= lim) return n; } return n; } return 1; }
+    var puz = sol.map(function (r) { return r.slice(); }), order = shuffle([].concat.apply([], [0, 1, 2, 3].map(function (r) { return [0, 1, 2, 3].map(function (c) { return r * 4 + c; }); }))), left = 16;
+    order.forEach(function (idx) { if (left <= GIVENS) return; var r = Math.floor(idx / 4), c = idx % 4, keep = puz[r][c]; puz[r][c] = -1; if (count(puz.map(function (x) { return x.slice(); }), 2) !== 1) puz[r][c] = keep; else left--; });
+    var fixed = puz.map(function (r) { return r.map(function (v) { return v >= 0; }); }), cur = puz.map(function (r) { return r.slice(); });
+    var SYM = ['M0 -13 A13 13 0 1 1 -0.1 -13 M0 -4 V4', 'M0 -14 L13 11 H-13 Z', 'M-12 -12 H12 V12 H-12 Z', 'M0 0 m-3 0 a3 3 0 1 1 6 0 a8 8 0 1 1 -16 0 a13 13 0 1 1 26 0'];
+    var wrap = document.createElement('div'); wrap.className = 'gridp'; api.body.appendChild(wrap);
+    var gridEl = document.createElement('div'); gridEl.className = 'g4'; wrap.appendChild(gridEl); var cells = [];
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) (function (r, c) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'gc' + (fixed[r][c] ? ' fix' : '') + ((r % 2) === 1 ? ' rb' : '') + ((c % 2) === 1 ? ' cb' : '');
+      b.setAttribute('aria-label', t('pz.grid.cell', { r: r + 1, c: c + 1 }));
+      b.onclick = function () { if (fixed[r][c]) return; cur[r][c] = cur[r][c] >= 3 ? -1 : cur[r][c] + 1; Game.audio && Game.audio.sfx('hover'); paint(); api.msg.textContent = ''; };
+      gridEl.appendChild(b); cells.push(b);
+    })(r, c);
+    var legend = document.createElement('p'); legend.className = 'moves'; legend.textContent = t('pz.grid.rule'); wrap.appendChild(legend);
+    var chk = document.createElement('button'); chk.type = 'button'; chk.className = 'btn primary'; chk.textContent = t('ui.btn.check'); wrap.appendChild(chk);
+    function conflicts() { var bad = {}; for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) { var v = cur[r][c]; if (v >= 0 && !ok(cur, r, c, v)) bad[r * 4 + c] = 1; } return bad; }
+    function paint() { var bad = hard ? {} : conflicts(); cells.forEach(function (b, i) { var r = Math.floor(i / 4), c = i % 4, v = cur[r][c];
+      b.innerHTML = v >= 0 ? '<svg viewBox="-16 -16 32 32"><path d="' + SYM[v] + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''; b.classList.toggle('bad', !!bad[i]); }); }
+    chk.onclick = function () {
+      var empty = cur.some(function (r) { return r.some(function (v) { return v < 0; }); });
+      if (empty) { api.msg.textContent = t('pz.grid.empty'); api.fail(); return; }
+      var wrong = 0; for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) if (cur[r][c] !== sol[r][c]) wrong++;
+      if (!wrong) { api.msg.textContent = t('pz.grid.ok'); api.solve(); } else { api.msg.textContent = hard ? t('pz.grid.no') : t('pz.grid.some', { n: Object.keys(conflicts()).length || wrong }); api.fail(); }
+    };
+    paint();
+    api.onHint = function (n) { if (n === 1) { api.msg.textContent = t('pz.grid.hint1'); return; }
+      var cand = []; for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) if (!fixed[r][c] && cur[r][c] !== sol[r][c]) cand.push([r, c]);
+      if (!cand.length) return; var pk = cand[0]; cur[pk[0]][pk[1]] = sol[pk[0]][pk[1]]; fixed[pk[0]][pk[1]] = true; cells[pk[0] * 4 + pk[1]].classList.add('fix'); paint(); api.msg.textContent = t('pz.grid.hint2'); };
+    api.onReveal = function () { cur = sol.map(function (r) { return r.slice(); }); paint(); };
+  };
+
+  /* ---------- 7. DEDUCE: verificación de comprensión (preguntas sobre las pruebas) ---------- */
+  Game.puzzles.deduce = function (api, cfg) {
+    var rnd = rng(cfg.seed || 3), qs = cfg.questions, qi = 0, hard = Game.hard(), wrongs = 0;
+    var box = document.createElement('div'); box.className = 'deduce'; api.body.appendChild(box);
+    var qEl = document.createElement('p'); qEl.className = 'dq'; var opts = document.createElement('div'); opts.className = 'dopts'; var pr = document.createElement('p'); pr.className = 'moves';
+    box.appendChild(pr); box.appendChild(qEl); box.appendChild(opts);
+    function show() {
+      var q = qs[qi]; qEl.textContent = t(q.q); pr.textContent = t('pz.deduce.n', { n: qi + 1, total: qs.length }); opts.innerHTML = '';
+      var idx = q.opts.map(function (_, i) { return i; }); for (var i = idx.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = idx[i]; idx[i] = idx[j]; idx[j] = x; }
+      idx.forEach(function (i) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn dopt'; b.textContent = t(q.opts[i]); b.dataset.i = i;
+        b.onclick = function () {
+          if (i === q.answer) { b.classList.add('ok'); qi++; api.msg.textContent = t('pz.deduce.right'); if (qi >= qs.length) { wrongs ? 0 : 0; api.solve(); } else setTimeout(function () { api.msg.textContent = ''; show(); }, 700); }
+          else { b.classList.add('bad'); b.disabled = true; wrongs++; api.msg.textContent = t('pz.deduce.wrong'); api.fail(); } };
+        opts.appendChild(b); });
+    }
+    show();
+    api.onHint = function () { var q = qs[qi]; api.msg.textContent = t('pz.deduce.hint', { item: t('i.' + q.item + '.name') }); };
+    api.onReveal = function () { var q = qs[qi]; $$all(opts).forEach(function (b) { if (+b.dataset.i === q.answer) b.classList.add('ok'); }); };
+    function $$all(el) { return Array.prototype.slice.call(el.querySelectorAll('button')); }
+  };
 })(window.Game);

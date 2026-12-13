@@ -8,7 +8,10 @@
 <meta name="theme-color" content="#050f14">
 <meta property="og:title" content="El Plan B de Eliana · The Anomaly">
 <meta property="og:description" content="La historia no termina cuando el libro se cierra. Empieza cuando entras.">
-<meta property="og:image" content="assets/img/portada-escena.webp">
+<meta property="og:image" content="https://dhtardini.github.io/elplanbdeeliana/juego/assets/img/portada-escena.webp">
+<meta property="og:url" content="https://dhtardini.github.io/elplanbdeeliana/juego/index.html">
+<link rel="canonical" href="https://dhtardini.github.io/elplanbdeeliana/juego/index.html">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/img/portada.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
@@ -104,6 +107,8 @@
       <label class="check"><input id="chk-speak" type="checkbox"><span data-i18n="ui.pause.speak"></span></label>
       <label class="slider"><span data-i18n="ui.pause.textspeed"></span>
         <select id="sel-speed"><option value="slow" data-i18n="ui.speed.slow"></option><option value="normal" data-i18n="ui.speed.normal"></option><option value="fast" data-i18n="ui.speed.fast"></option><option value="instant" data-i18n="ui.speed.instant"></option></select></label>
+      <label class="slider"><span data-i18n="ui.pause.diff"></span>
+        <select id="sel-diff"><option value="normal" data-i18n="ui.diff.normal"></option><option value="hard" data-i18n="ui.diff.hard"></option></select></label>
       <div class="row lang"><label class="slider"><span data-i18n="ui.pause.lang"></span><select id="sel-lang"></select></label></div>
       <div class="row actions">
         <button id="pause-resume" class="btn primary" type="button" data-i18n="ui.btn.resume"></button>
@@ -130,7 +135,9 @@
 
 <script src="js/engine.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/vendor/qrcode.js"></script>
 <script src="js/puzzles.js"></script>
+<script src="js/share.js"></script>
 <script src="js/lang/es.js"></script>
 <script src="js/lang/en.js"></script>
 <script src="js/episodes/ep1/es.js"></script>

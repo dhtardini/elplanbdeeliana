@@ -58,3 +58,10 @@ El episodio 1 ya incluye `es.js` y `en.js`. Para un tercer idioma (o un episodio
 
 ## 8. Audio
 Todo es síntesis Web Audio (sin archivos). Para añadir música propia con licencia, crea un nuevo canal en `audio.js` o reproduce un `<audio>` conectado al bus de música.
+
+## Novedades (v1.2)
+- **Dificultad**: `planb_diff` (`normal`/`hard`) en localStorage; `Game.hard()` la lee. En difícil no hay botón de resolver, rondas más largas y rejillas con menos pistas.
+- **Nuevos enigmas** (`js/puzzles.js`): `dial` (anillos acoplados), `echo` (secuencia de runas), `grid` (sudoku 4x4 de símbolos), `deduce` (preguntas sobre las pruebas).
+- **Nuevas escenas**: corredor, muro, runas, mecanismo (`episode.js`, textos `cr.* mu.* ru.* me.*`).
+- **Compartir logro** (`js/share.js`): insignia `assets/img/badge.jpg`, código `PB1-A|B-XXXX`, QR (vendor/qrcode.js) y enlace `?logro=CÓDIGO`.
+- `G.vision(keys,{img})` muestra una imagen de fondo; los objetos pueden llevar `img`.
