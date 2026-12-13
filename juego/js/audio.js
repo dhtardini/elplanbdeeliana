@@ -3,8 +3,8 @@
 (function (Game) {
   'use strict';
   var ctx = null, master, bus = {}, layers = {}, started = false;
-  var S = { music: 0.55, sfx: 0.7, voice: 0.9, muted: false, speak: false };
-  var KEY = 'planb_audio_v1';
+  var S = { music: 0.25, sfx: 0.7, voice: 0.9, muted: false, speak: true };
+  var KEY = 'planb_audio_v2';
 
   try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) Object.assign(S, saved); } catch (e) {}
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
