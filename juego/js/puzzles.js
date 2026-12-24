@@ -275,4 +275,112 @@
     api.onReveal = function () { var q = qs[qi]; $$all(opts).forEach(function (b) { if (+b.dataset.i === q.answer) b.classList.add('ok'); }); };
     function $$all(el) { return Array.prototype.slice.call(el.querySelectorAll('button')); }
   };
+
+  /* ---------- 8. TRIANGULATE: tres marcas apuntan al centro del hueco (episodio 2) ---------- */
+  Game.puzzles.triangulate = function (api, cfg) {
+    var hard = Game.hard(), tol = (hard ? 3 : 6) * (cfg.tolMul || 1), rnd = rng(cfg.seed || 7), pts = cfg.points, T = cfg.target;
+    function bear(p) { return (Math.atan2(T.y - p.y, T.x - p.x) * 180 / Math.PI + 360) % 360; }
+    var want = pts.map(bear), cur = pts.map(function (_, i) { return Math.round((want[i] + 40 + rnd() * 240) % 360); });
+    var box = document.createElement('div'); box.className = 'tri'; api.body.appendChild(box);
+    var svg = svgEl('svg', { viewBox: '0 0 200 200', class: 'tri-svg' }, box);
+    svgEl('rect', { x: 2, y: 2, width: 196, height: 196, rx: 6, fill: 'rgba(95,214,207,.05)', stroke: 'currentColor', 'stroke-opacity': .35 }, svg);
+    for (var g = 40; g < 200; g += 40) { svgEl('path', { d: 'M' + g + ' 2V198M2 ' + g + 'H198', stroke: 'currentColor', 'stroke-opacity': .12 }, svg); }
+    var lines = [], dots = [], guide = null;
+    pts.forEach(function (p, i) {
+      lines.push(svgEl('line', { class: 'tl', x1: p.x, y1: p.y, x2: p.x, y2: p.y }, svg));
+      dots.push(svgEl('circle', { cx: p.x, cy: p.y, r: 4.5, class: 'td' }, svg));
+      var tx = svgEl('text', { x: p.x + 7, y: p.y - 6, class: 'tt' }, svg); tx.textContent = t(p.label);
+    });
+    var ctrl = document.createElement('div'); ctrl.className = 'tri-ctrl'; box.appendChild(ctrl); var ins = [];
+    pts.forEach(function (p, i) {
+      var row = document.createElement('label'); row.className = 'trow'; var sp = document.createElement('span'); sp.textContent = t(p.label);
+      var inp = document.createElement('input'); inp.type = 'range'; inp.min = 0; inp.max = 359; inp.step = 1; inp.value = cur[i]; inp.setAttribute('aria-label', t('pz.tri.bearing', { name: t(p.label) }));
+      var out = document.createElement('output'); out.textContent = cur[i] + '°';
+      inp.oninput = function () { cur[i] = +inp.value; out.textContent = cur[i] + '°'; draw(); Game.audio && Game.audio.sfx('hover'); check(); };
+      row.appendChild(sp); row.appendChild(inp); row.appendChild(out); ctrl.appendChild(row); ins.push({ inp: inp, out: out });
+    });
+    var meter = document.createElement('div'); meter.className = 'tri-meter'; meter.innerHTML = '<i></i>'; if (!hard) ctrl.appendChild(meter);
+    function dAng(a, b) { var d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
+    function draw() { pts.forEach(function (p, i) { var a = cur[i] * Math.PI / 180; lines[i].setAttribute('x2', p.x + Math.cos(a) * 260); lines[i].setAttribute('y2', p.y + Math.sin(a) * 260); }); var worst = Math.max.apply(null, pts.map(function (_, i) { return dAng(cur[i], want[i]); }));
+      var m = meter.firstChild; if (m) m.style.width = Math.max(4, Math.round(100 - Math.min(worst, 60) / 60 * 96)) + '%'; }
+    function check() { var ok = pts.every(function (_, i) { return dAng(cur[i], want[i]) <= tol; }); if (ok) { api.msg.textContent = t('pz.tri.ok'); api.solve(); } }
+    draw();
+    api.msg.textContent = t('pz.tri.intro');
+    api.onHint = function (n) {
+      if (n === 1) { api.msg.textContent = t('pz.tri.hint1'); return; }
+      var w = 0, wi = 0; pts.forEach(function (_, i) { var e = dAng(cur[i], want[i]); if (e > w) { w = e; wi = i; } });
+      if (guide) guide.remove(); var p = pts[wi], a = want[wi] * Math.PI / 180;
+      guide = svgEl('line', { class: 'tg', x1: p.x, y1: p.y, x2: p.x + Math.cos(a) * 24, y2: p.y + Math.sin(a) * 24 }, svg); api.msg.textContent = t('pz.tri.hint2', { name: t(pts[wi].label) });
+    };
+    api.onReveal = function () { cur = want.slice(); ins.forEach(function (o, i) { o.inp.value = cur[i]; o.out.textContent = cur[i] + '°'; }); draw(); };
+  };
+
+  /* ---------- 9. ORDER: ordenar los pasos de un ritual (toca dos tarjetas para intercambiarlas) ---------- */
+  Game.puzzles.order = function (api, cfg) {
+    var hard = Game.hard(), rnd = rng(cfg.seed || 9), steps = cfg.steps.slice(), order = steps.map(function (_, i) { return i; });
+    do { for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = order[i]; order[i] = order[j]; order[j] = x; } } while (order.every(function (v, i) { return v === i; }));
+    var box = document.createElement('div'); box.className = 'ordp'; api.body.appendChild(box);
+    var list = document.createElement('ol'); list.className = 'ord'; box.appendChild(list);
+    var chk = document.createElement('button'); chk.type = 'button'; chk.className = 'btn primary'; chk.textContent = t('ui.btn.check'); box.appendChild(chk);
+    var sel = -1, fixedUpTo = 0;
+    function paint(marks) {
+      list.innerHTML = '';
+      order.forEach(function (v, pos) {
+        var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'ocard' + (sel === pos ? ' sel' : '') + (pos < fixedUpTo ? ' lock' : '') + (marks && marks[pos] ? ' good' : '');
+        b.innerHTML = '<span class="n">' + (pos + 1) + '</span><span class="tx"></span>'; b.lastChild.textContent = t(steps[v]);
+        b.onclick = function () { if (pos < fixedUpTo) return; Game.audio && Game.audio.sfx('hover');
+          if (sel < 0) { sel = pos; } else if (sel === pos) { sel = -1; } else { var tmp = order[sel]; order[sel] = order[pos]; order[pos] = tmp; sel = -1; api.msg.textContent = ''; }
+          paint(); };
+        li.appendChild(b); list.appendChild(li);
+      });
+    }
+    chk.onclick = function () {
+      var marks = order.map(function (v, i) { return v === i; }), good = marks.filter(Boolean).length;
+      if (good === order.length) { paint(marks); api.msg.textContent = t('pz.ord.ok'); api.solve(); return; }
+      api.fail(); if (hard) { api.msg.textContent = t('pz.ord.no'); } else { paint(marks); api.msg.textContent = t('pz.ord.some', { n: good, total: order.length }); }
+    };
+    paint(); api.msg.textContent = t(cfg.intro || 'pz.ord.intro');
+    api.onHint = function (n) {
+      if (n === 1) { api.msg.textContent = t(cfg.hint1 || 'pz.ord.hint1'); return; }
+      var pos = fixedUpTo; while (pos < order.length && order[pos] === pos) pos++; if (pos >= order.length) return;
+      var from = order.indexOf(pos); var tmp = order[pos]; order[pos] = pos; order[from] = tmp; fixedUpTo = pos + 1; sel = -1; paint(); api.msg.textContent = t('pz.ord.hint2', { n: pos + 1 });
+    };
+    api.onReveal = function () { order = order.map(function (_, i) { return i; }); fixedUpTo = order.length; paint(order.map(function () { return true; })); };
+  };
+
+  /* ---------- 10. TUNE: sintonizar la onda de Eliana y la del yo imposible con la del ancla ---------- */
+  Game.puzzles.tune = function (api, cfg) {
+    var hard = Game.hard(), mul = cfg.tolMul || 1, tolF = (hard ? 0.18 : 0.3) * mul, tolP = (hard ? 0.32 : 0.55) * mul, F = cfg.freq || 3.4, P = cfg.phase || 1.9, rnd = rng(cfg.seed || 13);
+    var f = 1.2 + rnd() * 0.8, ph = (rnd() * 1.5 + 3.8) % 6.28, held = 0, done = false, hintLvl = 0, t0 = performance.now();
+    var box = document.createElement('div'); box.className = 'tune'; api.body.appendChild(box);
+    var cv = document.createElement('canvas'); cv.width = 520; cv.height = 190; cv.className = 'tune-cv'; box.appendChild(cv);
+    var ctrl = document.createElement('div'); ctrl.className = 'tune-ctrl'; box.appendChild(ctrl);
+    function slider(labelKey, min, max, step, val, on) {
+      var row = document.createElement('label'); row.className = 'trow'; var sp = document.createElement('span'); sp.textContent = t(labelKey);
+      var inp = document.createElement('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = val; inp.setAttribute('aria-label', t(labelKey)); inp.oninput = function () { on(+inp.value); };
+      row.appendChild(sp); row.appendChild(inp); ctrl.appendChild(row); return inp;
+    }
+    var sf = slider('pz.tune.eliana', 0.5, 6, 0.05, f, function (v) { var d = v - f; f = v; ph = (ph + d * 0.55 + 6.28 * 4) % 6.28; sp.value = ph; });   // acoplados: mover una arrastra a la otra
+    var sp = slider('pz.tune.yo', 0, 6.28, 0.02, ph, function (v) { ph = v; });
+    var bar = document.createElement('div'); bar.className = 'tri-meter'; bar.innerHTML = '<i></i>'; ctrl.appendChild(bar);
+    var c = cv.getContext('2d'), X0 = 0;
+    function dPhase() { var d = Math.abs(ph - P) % 6.28; return d > 3.14 ? 6.28 - d : d; }
+    function frame(now) {
+      if (done || !box.isConnected) return; requestAnimationFrame(frame);
+      if (!document.getElementById('panel-puzzle').classList.contains('open')) return;
+      var tt = (now - t0) / 1000, w = cv.width, h = cv.height; c.clearRect(0, 0, w, h);
+      c.strokeStyle = 'rgba(95,214,207,.15)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
+      function wave(fr, pp, col, lw, noise) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath();
+        for (var x = 0; x <= w; x += 3) { var u = x / w * 6.28 * 1.4, y = Math.sin(fr * u + pp + tt * 0.6) * 0.62 + (noise ? Math.sin(u * 7.3 + tt * 2.1) * noise : 0); c.lineTo(x, h / 2 - y * h * 0.42); } c.stroke(); }
+      wave(F, P, 'rgba(255,190,100,.9)', 2.4, 0);
+      wave(f, ph, 'rgba(110,235,225,.95)', 2.4, hard ? 0.06 : 0.0);
+      var ef = Math.abs(f - F), ep = dPhase(), err = Math.max(ef / (tolF * 3), ep / (tolP * 3)), pct = Math.max(0, Math.min(1, 1 - err));
+      if (!hard || hintLvl) bar.firstChild.style.width = Math.max(4, Math.round(pct * 100)) + '%'; else bar.firstChild.style.width = '0%';
+      if (ef <= tolF && ep <= tolP) { held += 1 / 60; if (held > 1.3) { done = true; api.msg.textContent = t('pz.tune.ok'); api.solve(); } else api.msg.textContent = t('pz.tune.hold'); }
+      else { if (held > 0) api.msg.textContent = ''; held = 0; }
+    }
+    requestAnimationFrame(frame); api.msg.textContent = t('pz.tune.intro');
+    api.onHint = function (n) { hintLvl = n; if (n === 1) api.msg.textContent = t('pz.tune.hint1'); else { api.msg.textContent = t('pz.tune.hint2'); } };
+    api.onReveal = function () { f = F; ph = P; sf.value = f; sp.value = ph; };
+  };
 })(window.Game);

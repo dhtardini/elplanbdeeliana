@@ -301,3 +301,28 @@ select{background:#0a1d24;color:var(--ink);border:1px solid var(--line);border-r
 .sharep-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.sharep-msg{min-height:1.3em;font-size:13px;color:var(--amber)}
 .sharep .pclose{position:absolute;top:8px;right:10px;background:none;border:0;color:#fff;font-size:18px;cursor:pointer}
 .challenge{position:relative;z-index:5;margin:0 auto 10px;max-width:520px;text-align:center;padding:10px 14px;border:1px solid var(--amber);border-radius:10px;background:rgba(230,180,90,.12);font-style:italic}
+
+/* ===== Episodio 2: medidor, selector, enigmas nuevos ===== */
+#title-eps{margin:0 0 14px}
+#title-eps:empty{display:none}
+#title-eps button{font:inherit;color:inherit;background:none;border:0;padding:6px 12px;border-radius:99px;cursor:pointer;opacity:.7}
+#title-eps button.on{background:rgba(120,200,210,.18);opacity:1}
+.meter{display:inline-flex;align-items:center;gap:6px;margin-right:10px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+.meter .pips{display:inline-flex;gap:3px}
+.meter i{width:9px;height:9px;border-radius:2px;border:1px solid rgba(160,220,230,.5);display:inline-block}
+.meter i.on{background:#e8a24a;border-color:#e8a24a;box-shadow:0 0 6px #e8a24a88}
+#app[data-att="4"] .stage,#app[data-att="5"] .stage{filter:hue-rotate(-12deg) saturate(1.15)}
+#app[data-att="5"] .stage{animation:attglitch 3s infinite}
+@keyframes attglitch{0%,92%,100%{transform:none}94%{transform:translateX(2px)}96%{transform:translateX(-2px)}}
+.tri-svg{width:100%;max-width:340px;display:block;margin:0 auto;background:rgba(4,13,18,.6);border:1px solid var(--line);border-radius:8px}
+.tri .tl{stroke:#6fd0d8;stroke-width:1.2;opacity:.85}.tri .td{fill:#e8a24a}.tri .tt{fill:#cfe;font-size:8px}.tri .tg{stroke:#e8a24a;stroke-dasharray:3 3}
+.tri-ctrl,.tune-ctrl{display:grid;gap:8px;margin-top:12px}
+.trow{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center;font-size:13px}
+.trow input{width:100%}
+.tri-meter{height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.tri-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6fd0d8,#e8a24a);border:0;border-radius:0;transition:width .2s}
+.ord{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ocard{width:100%;text-align:left;font:inherit;color:inherit;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:rgba(4,13,18,.6);cursor:pointer}
+.ocard.sel{border-color:#e8a24a;box-shadow:0 0 0 1px #e8a24a}.ocard.lock{border-color:#6fd0d8}.ocard.good{border-color:#5fd08a}
+.ordp .ocheck,.ordp button.check{margin-top:10px}
+.tune-cv{width:100%;max-width:520px;display:block;margin:0 auto;background:rgba(4,13,18,.6);border:1px solid var(--line);border-radius:8px}

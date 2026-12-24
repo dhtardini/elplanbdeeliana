@@ -454,7 +454,7 @@
 
   var artA = IMG + 'mano.webp', artB = IMG + 'siluetas.webp';
   G.registerEpisode({
-    id: 'ep1', start: 'camp', people: people, items: items,
+    id: 'ep1', nextEpisode: 'ep2', start: 'camp', people: people, items: items,
     scenes: { camp: camp, antecamara: antecamara, corredor: corredor, camara: camara, horizonte: horizonte, muro: muro, runas: runas, mecanismo: mecanismo, umbral: umbral },
     endings: {
       renuncia: { art: artA, title: 'end.renuncia.title', subtitle: 'end.renuncia.subtitle', text: ['end.renuncia.t1', 'end.renuncia.t2'], hook: 'end.renuncia.hook' },

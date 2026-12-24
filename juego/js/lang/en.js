@@ -82,3 +82,8 @@ Game.i18n.add('en', {
   'ui.nomore': 'There is nothing more to ask for now.'
 });
 Game.i18n.add('en', { 'ui.doc.title': 'El Plan B de Eliana · The Anomaly' });
+Game.i18n.add('en', {
+  'ui.title.sub2': 'Plan B · Episode 2', 'ui.end.chapter2': 'End of Episode 2', 'ui.end.next2': 'To be continued… Someone else knows Plan B.',
+  'ui.doc.title2': 'El Plan B de Eliana · Plan B', 'ui.ep.ep1': 'Episode 1 · The Anomaly', 'ui.ep.ep2': 'Episode 2 · Plan B',
+  'ui.btn.nextep': 'Continue with Episode 2', 'ui.meter.attention': 'System attention'
+});

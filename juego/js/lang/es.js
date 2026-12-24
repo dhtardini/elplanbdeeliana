@@ -79,3 +79,8 @@ Game.i18n.add('es', {
 });
 Game.i18n.add('es', { 'ui.foot.site': 'Sitio del libro' });
 Game.i18n.add('es', { 'ui.doc.title': 'El Plan B de Eliana · The Anomaly' });
+Game.i18n.add('es', {
+  'ui.title.sub2': 'Plan B · Episodio 2', 'ui.end.chapter2': 'Fin del Episodio 2', 'ui.end.next2': 'Continuará… Alguien más conoce el Plan B.',
+  'ui.doc.title2': 'El Plan B de Eliana · Plan B', 'ui.ep.ep1': 'Episodio 1 · The Anomaly', 'ui.ep.ep2': 'Episodio 2 · Plan B',
+  'ui.btn.nextep': 'Continuar con el Episodio 2', 'ui.meter.attention': 'Atención del sistema'
+});

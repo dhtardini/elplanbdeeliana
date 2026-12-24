@@ -5,11 +5,11 @@
   function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function gameUrl(code) { var u = location.href.split('#')[0].split('?')[0]; return u + (code ? '?logro=' + encodeURIComponent(code) : ''); }
   function makeCode(end) {
-    var key = 'planb_code_' + end, c = null;
+    var ep = (G.episode && G.episode()) || {}, num = ep.num || 1, key = 'planb_code_' + (num > 1 ? num + '_' : '') + end, c = null;
     try { c = localStorage.getItem(key); } catch (e) {}
     if (c) return c;
     var s = G.state || {}, h = hash(JSON.stringify([end, s.solved, s.items || s.inv, s.stats, Date.now() >> 12]));
-    c = 'PB1-' + end + '-' + h.toString(36).toUpperCase().padStart(4, '0').slice(-4);
+    c = 'PB' + num + '-' + end + '-' + h.toString(36).toUpperCase().padStart(4, '0').slice(-4);
     try { localStorage.setItem(key, c); } catch (e) {}
     return c;
   }
@@ -67,7 +67,7 @@
     code: makeCode,
     render: function (slot, endingId) {
       if (!slot) return;
-      var end = endingId === 'renuncia' ? 'A' : 'B', code = makeCode(end);
+      var epd = (G.episode && G.episode()) || {}, ed = (epd.endings || {})[endingId], end = ed && ed.code ? ed.code : (endingId === 'renuncia' ? 'A' : 'B'), code = makeCode(end);
       slot.innerHTML = '<div class="badge-block"><img class="badge-img" width="220" height="220" alt=""><div class="badge-info"><p class="badge-t"></p><p class="badge-c"></p><p class="badge-p"></p><button type="button" class="btn primary badge-btn"></button></div></div>';
       var i = slot.querySelector('img'); i.src = 'assets/img/badge-sm.webp'; i.alt = t('sh.badge.alt');
       slot.querySelector('.badge-t').textContent = t('sh.title'); slot.querySelector('.badge-c').textContent = t('sh.code') + ': ' + code; slot.querySelector('.badge-p').textContent = t('sh.phrase');

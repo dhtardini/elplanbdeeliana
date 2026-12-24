@@ -32,7 +32,9 @@ window.Game = (function () {
   }
 
   /* ---------- estado y guardado ---------- */
-  var SAVE_KEY = 'planb_ep1_save_v1', END_KEY = 'planb_ep1_endings_v1', CP_KEY = 'planb_ep1_cp_v1';
+  var SAVE_KEY, END_KEY, CP_KEY;
+  function setKeys(id) { var b = 'planb_' + id; SAVE_KEY = b + '_save_v1'; END_KEY = b + '_endings_v1'; CP_KEY = b + '_cp_v1'; }   // ep1 conserva sus claves originales
+  setKeys('ep1');
   var S = null, EP = null, saveTimer = null;
   function newState() { return { v: 1, scene: null, flags: {}, items: [], seen: {}, stats: { trust: 0, caution: 0, curiosity: 0 }, solved: {}, hints: 0, ending: null, objective: null }; }
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -43,7 +45,7 @@ window.Game = (function () {
   G.save = save;
   G.f = function (k) { return S.flags[k]; };
   G.set = function (k, v) { S.flags[k] = v === undefined ? 1 : v; saveSoon(); };
-  G.inc = function (k, n) { S.stats[k] = (S.stats[k] || 0) + (n === undefined ? 1 : n); saveSoon(); };
+  G.inc = function (k, n) { S.stats[k] = (S.stats[k] || 0) + (n === undefined ? 1 : n); saveSoon(); renderMeter(true); };
   G.stat = function (k) { return S.stats[k] || 0; };
   G.seen = function (k) { return !!S.seen[k]; };
   G.mark = function (k) { S.seen[k] = 1; };
@@ -104,6 +106,20 @@ window.Game = (function () {
     D['hud-obj'].parentElement.classList.toggle('empty', !S.objective);
     if (pulse) { D['hud-obj'].parentElement.classList.remove('ping'); void D['hud-obj'].offsetWidth; D['hud-obj'].parentElement.classList.add('ping'); }
   }
+
+  /* ---------- medidor opcional del episodio (p. ej. «Atención del sistema») ---------- */
+  var meterEl = null, lastMeter = 0;
+  function renderMeter(pulse) {
+    if (!meterEl) return; var m = EP && EP.meter;
+    meterEl.hidden = !m || !S; if (!m || !S) { D.app.removeAttribute('data-att'); return; }
+    var v = Math.max(0, Math.min(m.max, S.stats[m.key] || 0)), html = '<b></b><span class="pips">';
+    for (var i = 0; i < m.max; i++) html += '<i class="' + (i < v ? 'on' : '') + '"></i>'; html += '</span>';
+    meterEl.innerHTML = html; $('b', meterEl).textContent = t(m.label); meterEl.setAttribute('aria-label', t(m.label) + ' ' + v + '/' + m.max);
+    D.app.setAttribute('data-att', v);
+    if (pulse && v > lastMeter) { meterEl.classList.remove('ping'); void meterEl.offsetWidth; meterEl.classList.add('ping'); sfx('pulse'); }
+    lastMeter = v;
+  }
+  G.episode = function () { return EP; };
 
   /* ---------- diálogo (máquina de escribir) ---------- */
   var cap = { active: false, typing: false, full: '', idx: 0, timer: null, resolve: null, who: null };
@@ -310,7 +326,7 @@ window.Game = (function () {
   }
   G.goto = async function (id, opts) {
     opts = opts || {}; if (opts.fade !== false) await fade(1, 650);
-    S.scene = id; setUsing(null); buildScene(id); G.music(SC.mood); renderObjective(false); updateEvidenceCount();
+    S.scene = id; setUsing(null); buildScene(id); G.music(SC.mood); renderObjective(false); updateEvidenceCount(); renderMeter();
     if (opts.fade !== false) await fade(0, 800);
     var first = !S.seen['scene:' + id]; S.seen['scene:' + id] = 1; save();
     if (SC.onEnter) await SC.onEnter(G, first);
@@ -356,10 +372,10 @@ window.Game = (function () {
     var items = S.items.length, maxItems = Object.keys(EP.items).length;
     var clean = Object.keys(EP.puzzlesList || {}).filter(function (k) { return S.solved[k] === 'clean'; }).length, pz = Object.keys(EP.puzzlesList || {}).length;
     var cons = (EP.epilogue ? EP.epilogue(G) : []).map(function (k) { return '<li>' + t(k) + '</li>'; }).join('');
-    scr.style.setProperty('--art', 'url(' + e.art + ')');
+    scr.style.setProperty('--art', 'url(' + new URL(e.art, document.baseURI).href + ')');
     scr.innerHTML =
       '<div class="end-art"></div><div class="end-inner">' +
-      '<p class="kicker">' + t('ui.end.chapter') + '</p>' +
+      '<p class="kicker">' + t(EP.endChapter || 'ui.end.chapter') + '</p>' +
       '<h2>' + t(e.title) + '</h2><p class="sub">' + t(e.subtitle) + '</p>' +
       e.text.map(function (k) { return '<p class="story">' + t(k) + '</p>'; }).join('') +
       '<p class="hook">' + t(e.hook) + '</p>' +
@@ -376,10 +392,12 @@ window.Game = (function () {
       '<a class="btn" target="_blank" rel="noopener" href="' + G.config.links.web + '">' + t('ui.end.btn.web') + '</a></div></div>' +
       '<div class="row actions"><button class="btn" id="end-rechoose">' + t('ui.btn.rechoose') + '</button><button class="btn" id="end-again">' + t('ui.btn.again') + '</button>' +
       '<button class="btn ghost" id="end-menu">' + t('ui.btn.menu') + '</button></div>' +
-      '<p class="next">' + t('ui.end.next') + '</p></div>';
+      (EP.nextEpisode && G.episodes[EP.nextEpisode] ? '<div class="row actions"><button class="btn primary big" id="end-next">' + t('ui.btn.nextep') + '</button></div>' : '') +
+      '<p class="next">' + t(EP.endNext || 'ui.end.next') + '</p></div>';
     scr.classList.add('open'); scr.scrollTop = 0;
     $('#end-again', scr).onclick = function () { scr.classList.remove('open'); startNew(); };
     $('#end-menu', scr).onclick = function () { scr.classList.remove('open'); showTitle(); };
+    var nx = $('#end-next', scr); if (nx) nx.onclick = function () { scr.classList.remove('open'); G.setEpisode(EP.nextEpisode); startNew(); };
     var rc = $('#end-rechoose', scr); rc.hidden = !(G._cp || lsGet(CP_KEY));
     rc.onclick = function () { var cp = G._cp || JSON.stringify(lsGet(CP_KEY)); S = JSON.parse(cp); S.ending = null; scr.classList.remove('open'); D.app.classList.add('playing'); enterScene(S.scene, { fade: true }); };
     if (G.share) G.share.render($('#badge-slot', scr), id);
@@ -388,7 +406,7 @@ window.Game = (function () {
   /* ---------- pantallas: título, intro, ayuda, pausa ---------- */
   function hideScreens() { ['screen-title', 'screen-intro', 'screen-howto', 'screen-end'].forEach(function (s) { D[s].classList.remove('open'); }); }
   function showTitle() {
-    hideScreens(); D.app.classList.remove('playing'); D['screen-title'].classList.add('open'); G.music('camp');
+    hideScreens(); D.app.classList.remove('playing'); D['screen-title'].classList.add('open'); G.music(EP.titleMood || 'camp'); renderMeter();
     $('#btn-continue').hidden = !lsGet(SAVE_KEY);
     SC = null;
   }
@@ -469,7 +487,7 @@ window.Game = (function () {
     if (dsel) { try { dsel.value = localStorage.getItem('planb_diff') || 'normal'; } catch (e) {} dsel.onchange = function () { try { localStorage.setItem('planb_diff', dsel.value); } catch (e) {} }; }
     G.setLang = function (l) {
       if (G.config.languages.indexOf(l) < 0) return; i18n.lang = l; try { localStorage.setItem('planb_lang', l); } catch (e) {}
-      applyStaticI18n(); document.title = t('ui.doc.title'); syncLang();
+      applyStaticI18n(); document.title = t(EP.docTitle || 'ui.doc.title'); syncLang(); renderMeter();
       if (SC) { buildScene(D.world.dataset.scene); renderObjective(); }
       G.audio && G.audio.stopSpeak();
     };
@@ -496,14 +514,34 @@ window.Game = (function () {
 
   /* ---------- arranque ---------- */
   G.registerEpisode = function (def) { G.episodes[def.id] = def; };
+  function applyEpisodeTitle() {
+    var sub = $('#screen-title .sub'); if (sub) sub.setAttribute('data-i18n', EP.titleSub || 'ui.title.sub');
+    var art = $('#screen-title .title-art'); if (art) art.style.backgroundImage = EP.titleArt ? 'linear-gradient(rgba(3,10,14,.35),rgba(3,10,14,.9)),url(' + EP.titleArt + ')' : '';
+    applyStaticI18n(); $$('#title-eps button').forEach(function (b) { b.classList.toggle('on', b.dataset.ep === EP.id); b.setAttribute('aria-pressed', b.dataset.ep === EP.id); });
+    document.title = t(EP.docTitle || 'ui.doc.title');
+  }
+  G.setEpisode = function (id) {
+    if (!G.episodes[id]) return; EP = G.episodes[id]; setKeys(id); S = newState(); SC = null; lastMeter = 0;
+    applyEpisodeTitle(); renderMeter(); $('#btn-continue').hidden = !lsGet(SAVE_KEY);
+  };
+  function buildEpisodePicker() {
+    var box = document.getElementById('title-eps'); if (!box) return; box.innerHTML = '';
+    var ids = Object.keys(G.episodes).sort(); if (ids.length < 2) { box.hidden = true; return; } box.hidden = false;
+    ids.forEach(function (id) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ebtn'; b.dataset.ep = id; b.setAttribute('data-i18n', G.episodes[id].pickLabel || 'ui.ep.' + id);
+      b.onclick = function () { sfx('ui'); G.setEpisode(id); }; box.appendChild(b);
+    });
+  }
   G.boot = function (episodeId) {
-    grab(); EP = G.episodes[episodeId];
+    grab(); var qe = (location.search.match(/[?&]ep=(\w+)/) || [])[1]; if (qe && /^\d+$/.test(qe)) qe = 'ep' + qe;
+    EP = G.episodes[(qe && G.episodes[qe]) ? qe : episodeId]; setKeys(EP.id);
     var saved = null; try { saved = localStorage.getItem('planb_lang'); } catch (e) {}
     var q = (location.search.match(/[?&]lang=(\w+)/) || [])[1];
     var nav = ((navigator.language || 'es').slice(0, 2)).toLowerCase();
     i18n.lang = [q, saved, nav].filter(function (l) { return l && G.config.languages.indexOf(l) >= 0; })[0] || 'es';
-    bind(); applyStaticI18n(); document.title = t('ui.doc.title'); dust();
-    S = newState();
+    meterEl = document.createElement('div'); meterEl.id = 'hud-meter'; meterEl.className = 'meter'; meterEl.hidden = true; var hr = $('#hud .hud-r'); hr.insertBefore(meterEl, hr.firstChild);
+    buildEpisodePicker(); bind(); applyStaticI18n(); dust();
+    S = newState(); applyEpisodeTitle();
     showTitle();
     if (G.debug) G.dbg = { EP: EP, enter: enterScene };
     G.ready = true;
